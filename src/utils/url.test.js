@@ -13,7 +13,9 @@ describe('isEcacDomain', () => {
 
 describe('isEcacHomePage', () => {
   it('returns true for Default.aspx path', () => {
-    expect(isEcacHomePage('https://cav.receita.fazenda.gov.br/ecac/Default.aspx')).toBe(true);
+    expect(isEcacHomePage('https://cav.receita.fazenda.gov.br/ecac/Default.aspx')).toBe(
+      true,
+    );
   });
 
   it('returns true for root ecac path', () => {
@@ -21,11 +23,15 @@ describe('isEcacHomePage', () => {
   });
 
   it('returns false for other ecac pages', () => {
-    expect(isEcacHomePage('https://cav.receita.fazenda.gov.br/ecac/Pesquisar.aspx')).toBe(false);
+    expect(isEcacHomePage('https://cav.receita.fazenda.gov.br/ecac/Pesquisar.aspx')).toBe(
+      false,
+    );
   });
 
   it('returns false for application pages', () => {
-    expect(isEcacHomePage('https://cav.receita.fazenda.gov.br/ecac/Aplicacao.aspx?id=52')).toBe(false);
+    expect(
+      isEcacHomePage('https://cav.receita.fazenda.gov.br/ecac/Aplicacao.aspx?id=52'),
+    ).toBe(false);
   });
 });
 
@@ -39,7 +45,9 @@ describe('isEcacApplicationPage', () => {
   });
 
   it('returns false for home page', () => {
-    expect(isEcacApplicationPage('https://cav.receita.fazenda.gov.br/ecac/Default.aspx')).toBe(false);
+    expect(
+      isEcacApplicationPage('https://cav.receita.fazenda.gov.br/ecac/Default.aspx'),
+    ).toBe(false);
   });
 
   it('returns false for other domains', () => {

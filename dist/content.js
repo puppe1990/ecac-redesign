@@ -68,7 +68,7 @@
     headerAppUserName: "ecac-header-app-user-name font-medium truncate",
     headerAppUserDoc: "ecac-header-app-user-doc font-mono bg-white/10 px-1.5 py-px rounded text-[10px] shrink-0",
     headerAppActions: "ecac-header-app-actions flex items-center gap-1 shrink-0",
-    appContent: "ecac-app-content flex-1 flex flex-col min-h-0 w-full overflow-hidden bg-ecac-surface",
+    appContent: "ecac-app-content flex-1 flex flex-col min-h-0 w-full overflow-hidden bg-white",
     appBack: "ecac-app-back inline-flex items-center gap-1.5 text-xs font-medium text-white/90 hover:text-white no-underline transition-colors shrink-0 px-2 py-1.5 rounded-md hover:bg-white/10",
     appBackIcon: "ecac-app-back-icon text-base leading-none opacity-90",
     appBackLabel: "ecac-app-back-label hidden sm:inline",
@@ -94,6 +94,9 @@
       return normalized.charAt(0) + normalized.slice(1).toLowerCase();
     }
     return normalized;
+  }
+  function calculateIframeHeight({ windowHeight, headerHeight, padding = 0 }) {
+    return Math.max(0, windowHeight - headerHeight - padding);
   }
 
   // src/utils/profile.js
@@ -336,6 +339,63 @@
     return main;
   }
 
+  // src/content/application-page.js
+  var IFRAME_RESIZE_DELAYS_MS = [100, 500, 1500];
+  function applyApplicationPageRedesign(doc, win = window) {
+    const existingRoot = doc.getElementById("ecac-redesign-root");
+    const existingIframe = doc.getElementById("frmApp");
+    if (existingRoot?.contains(existingIframe)) {
+      resizeApplicationIframe(doc, win);
+      return;
+    }
+    const cabecalho = doc.getElementById("cabecalho");
+    const iframe = doc.getElementById("frmApp");
+    if (!cabecalho || !iframe) return;
+    const root = createRoot(doc, { variant: "app" });
+    const layout = doc.createElement("div");
+    layout.className = tw.layoutApp;
+    doc.documentElement.style.height = "100%";
+    const appTitle = getApplicationTitle(doc);
+    const header = createAppHeader(doc, cabecalho, appTitle);
+    layout.appendChild(header);
+    const appContent = createAppContent(doc, iframe);
+    layout.appendChild(appContent);
+    root.appendChild(layout);
+    mountRoot(doc, root);
+    hideLegacyChrome(doc);
+    doc.body.classList.add("ecac-app-page");
+    const resize = () => resizeApplicationIframe(doc, win);
+    resize();
+    win.addEventListener("resize", resize);
+    IFRAME_RESIZE_DELAYS_MS.forEach((delay) => win.setTimeout(resize, delay));
+  }
+  function createAppContent(doc, iframe) {
+    const appContent = doc.createElement("div");
+    appContent.className = tw.appContent;
+    const frame = doc.createElement("div");
+    frame.className = tw.appFrame;
+    iframe.classList.add("ecac-app-iframe");
+    iframe.style.removeProperty("display");
+    frame.appendChild(iframe);
+    appContent.appendChild(frame);
+    return appContent;
+  }
+  function resizeApplicationIframe(doc, win = window) {
+    const iframe = doc.getElementById("frmApp");
+    const header = doc.querySelector(".ecac-header-app");
+    if (!iframe) return;
+    const headerHeight = header?.getBoundingClientRect().height ?? 0;
+    const height = calculateIframeHeight({
+      windowHeight: win.innerHeight,
+      headerHeight
+    });
+    iframe.style.setProperty("display", "block", "important");
+    iframe.style.setProperty("width", "100%", "important");
+    iframe.style.setProperty("height", `${height}px`, "important");
+    iframe.style.setProperty("border", "0", "important");
+    iframe.style.setProperty("min-height", "0", "important");
+  }
+
   // src/content/shared/page-utils.js
   function isRedesignVariantCorrect(root, href) {
     if (!root) return false;
@@ -364,75 +424,6 @@
     doc.documentElement.style.height = "";
     return true;
   }
-  function lockApplicationIframe(doc, win = window) {
-    const iframe = doc.getElementById("frmApp");
-    if (!iframe) return () => {
-    };
-    const applyLayout = () => {
-      if (!iframe.isConnected) return;
-      iframe.style.setProperty("display", "block", "important");
-      iframe.style.setProperty("width", "100%", "important");
-      iframe.style.setProperty("height", "100%", "important");
-      iframe.style.setProperty("border", "0", "important");
-      iframe.style.setProperty("min-height", "0", "important");
-    };
-    applyLayout();
-    const onResize = () => applyLayout();
-    win.addEventListener("resize", onResize);
-    const timers = [100, 500, 1500].map((delay) => win.setTimeout(applyLayout, delay));
-    return () => {
-      win.removeEventListener("resize", onResize);
-      timers.forEach((id) => win.clearTimeout(id));
-    };
-  }
-
-  // src/content/application-page.js
-  var unlockIframeLayout = null;
-  function applyApplicationPageRedesign(doc, win = window) {
-    const cabecalho = doc.getElementById("cabecalho");
-    const conteudo = doc.getElementById("conteudo");
-    if (!cabecalho || !conteudo) return;
-    unlockIframeLayout?.();
-    unlockIframeLayout = null;
-    hideLegacyChrome(doc);
-    doc.body.classList.add("ecac-app-page");
-    const root = createRoot(doc, { variant: "app" });
-    const layout = doc.createElement("div");
-    layout.className = tw.layoutApp;
-    doc.documentElement.style.height = "100%";
-    const appTitle = getApplicationTitle(doc);
-    const header = createAppHeader(doc, cabecalho, appTitle);
-    layout.appendChild(header);
-    const appContent = createAppContent(doc, conteudo);
-    layout.appendChild(appContent);
-    root.appendChild(layout);
-    mountRoot(doc, root);
-    unlockIframeLayout = lockApplicationIframe(doc);
-    const resize = () => resizeApplicationIframe(doc);
-    resize();
-    win.addEventListener("resize", resize);
-  }
-  function createAppContent(doc, conteudo) {
-    const appContent = doc.createElement("div");
-    appContent.className = tw.appContent;
-    const frame = doc.createElement("div");
-    frame.className = tw.appFrame;
-    const iframe = conteudo.querySelector("#frmApp");
-    if (iframe) {
-      iframe.classList.add("ecac-app-iframe");
-      frame.appendChild(iframe);
-    }
-    appContent.appendChild(frame);
-    return appContent;
-  }
-  function resizeApplicationIframe(doc) {
-    const iframe = doc.getElementById("frmApp");
-    if (!iframe) return;
-    iframe.style.setProperty("display", "block", "important");
-    iframe.style.setProperty("width", "100%", "important");
-    iframe.style.setProperty("height", "100%", "important");
-    iframe.style.setProperty("border", "0", "important");
-  }
 
   // src/content/index.js
   function getRedesignRunner(href) {
@@ -448,25 +439,24 @@
     const href = window.location.href;
     const run = getRedesignRunner(href);
     if (!run) return;
-    removeStaleRedesign(document, href);
     const root = document.getElementById("ecac-redesign-root");
-    if (root && isRedesignVariantCorrect(root, href)) return;
+    if (root && isRedesignVariantCorrect(root, href)) {
+      if (isEcacApplicationPage(href)) {
+        applyApplicationPageRedesign(document, window);
+      }
+      return;
+    }
+    removeStaleRedesign(document, href);
     run();
   }
   function init() {
     applyRedesign();
     const observer = new MutationObserver(() => {
-      const root = document.getElementById("ecac-redesign-root");
-      const href = window.location.href;
-      if (!root) {
-        applyRedesign();
-        return;
-      }
-      if (!isRedesignVariantCorrect(root, href)) {
+      if (!document.getElementById("ecac-redesign-root")) {
         applyRedesign();
       }
     });
-    observer.observe(document.body, { childList: true, subtree: true });
+    observer.observe(document.body, { childList: true });
   }
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", init);

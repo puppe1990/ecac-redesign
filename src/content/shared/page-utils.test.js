@@ -1,9 +1,8 @@
-import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach } from 'vitest';
 import {
   isRedesignVariantCorrect,
   removeStaleRedesign,
   restoreIframeToLegacyContainer,
-  lockApplicationIframe,
 } from './page-utils.js';
 
 describe('isRedesignVariantCorrect', () => {
@@ -92,27 +91,5 @@ describe('restoreIframeToLegacyContainer', () => {
 
     restoreIframeToLegacyContainer(document);
     expect(document.getElementById('divApp').querySelector('#frmApp')).not.toBeNull();
-  });
-});
-
-describe('lockApplicationIframe', () => {
-  it('restores full-height layout after native resize script changes inline styles', () => {
-    document.body.innerHTML = `<iframe id="frmApp"></iframe>`;
-    const unlock = lockApplicationIframe(document, {
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      setTimeout: (fn) => {
-        fn();
-        return 1;
-      },
-      clearTimeout: vi.fn(),
-    });
-    const iframe = document.getElementById('frmApp');
-
-    iframe.style.height = '704.5px';
-    iframe.style.setProperty('height', '100%', 'important');
-    expect(iframe.style.getPropertyValue('height')).toBe('100%');
-
-    unlock();
   });
 });

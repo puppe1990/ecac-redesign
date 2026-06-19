@@ -35,30 +35,3 @@ export function removeStaleRedesign(doc, href) {
   doc.documentElement.style.height = '';
   return true;
 }
-
-export function lockApplicationIframe(doc, win = window) {
-  const iframe = doc.getElementById('frmApp');
-  if (!iframe) return () => {};
-
-  const applyLayout = () => {
-    if (!iframe.isConnected) return;
-
-    iframe.style.setProperty('display', 'block', 'important');
-    iframe.style.setProperty('width', '100%', 'important');
-    iframe.style.setProperty('height', '100%', 'important');
-    iframe.style.setProperty('border', '0', 'important');
-    iframe.style.setProperty('min-height', '0', 'important');
-  };
-
-  applyLayout();
-
-  const onResize = () => applyLayout();
-  win.addEventListener('resize', onResize);
-
-  const timers = [100, 500, 1500].map((delay) => win.setTimeout(applyLayout, delay));
-
-  return () => {
-    win.removeEventListener('resize', onResize);
-    timers.forEach((id) => win.clearTimeout(id));
-  };
-}
