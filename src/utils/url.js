@@ -13,10 +13,7 @@ export function isEcacHomePage(url) {
   try {
     const { pathname } = new URL(url);
     const normalized = pathname.replace(/\/+$/, '') || '/';
-    return (
-      normalized === '/ecac' ||
-      normalized.endsWith('/Default.aspx')
-    );
+    return normalized === '/ecac' || normalized.endsWith('/Default.aspx');
   } catch {
     return false;
   }

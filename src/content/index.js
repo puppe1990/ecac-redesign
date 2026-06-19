@@ -18,11 +18,15 @@ function applyRedesign() {
   const run = getRedesignRunner(href);
   if (!run) return;
 
-  removeStaleRedesign(document, href);
-
   const root = document.getElementById('ecac-redesign-root');
-  if (root && isRedesignVariantCorrect(root, href)) return;
+  if (root && isRedesignVariantCorrect(root, href)) {
+    if (isEcacApplicationPage(href)) {
+      applyApplicationPageRedesign(document, window);
+    }
+    return;
+  }
 
+  removeStaleRedesign(document, href);
   run();
 }
 
@@ -30,20 +34,12 @@ function init() {
   applyRedesign();
 
   const observer = new MutationObserver(() => {
-    const root = document.getElementById('ecac-redesign-root');
-    const href = window.location.href;
-
-    if (!root) {
-      applyRedesign();
-      return;
-    }
-
-    if (!isRedesignVariantCorrect(root, href)) {
+    if (!document.getElementById('ecac-redesign-root')) {
       applyRedesign();
     }
   });
 
-  observer.observe(document.body, { childList: true, subtree: true });
+  observer.observe(document.body, { childList: true });
 }
 
 if (document.readyState === 'loading') {

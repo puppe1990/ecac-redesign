@@ -36,18 +36,22 @@ describe('formatApplicationTitle', () => {
   });
 
   it('preserves already formatted titles', () => {
-    expect(formatApplicationTitle('Participar de leilão eletrônico da Receita Federal')).toBe(
-      'Participar de leilão eletrônico da Receita Federal',
-    );
+    expect(
+      formatApplicationTitle('Participar de leilão eletrônico da Receita Federal'),
+    ).toBe('Participar de leilão eletrônico da Receita Federal');
   });
 });
 
 describe('calculateIframeHeight', () => {
   it('subtracts header height from window height', () => {
-    expect(calculateIframeHeight({ windowHeight: 900, headerHeight: 120, padding: 32 })).toBe(748);
+    expect(
+      calculateIframeHeight({ windowHeight: 900, headerHeight: 120, padding: 32 }),
+    ).toBe(748);
   });
 
   it('never returns negative values', () => {
-    expect(calculateIframeHeight({ windowHeight: 100, headerHeight: 200, padding: 0 })).toBe(0);
+    expect(
+      calculateIframeHeight({ windowHeight: 100, headerHeight: 200, padding: 0 }),
+    ).toBe(0);
   });
 });

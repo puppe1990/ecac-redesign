@@ -1,5 +1,8 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import { applyApplicationPageRedesign } from './application-page.js';
+import {
+  applyApplicationPageRedesign,
+  resizeApplicationIframe,
+} from './application-page.js';
 
 const APPLICATION_PAGE_HTML = `
 <body class="chrome webkit codigo-acesso">
@@ -37,6 +40,10 @@ describe('applyApplicationPageRedesign', () => {
     innerHeight: 800,
     innerWidth: 1200,
     addEventListener: vi.fn(),
+    setTimeout: (fn) => {
+      fn();
+      return 1;
+    },
   };
 
   beforeEach(() => {
@@ -90,14 +97,38 @@ describe('applyApplicationPageRedesign', () => {
     const frame = document.querySelector('.ecac-app-frame');
     expect(frame).not.toBeNull();
     expect(frame.querySelector('#frmApp')).not.toBeNull();
-    expect(frame.querySelector('#frmApp').getAttribute('src')).toContain('leilaoEletronicoInter');
+    expect(frame.querySelector('#frmApp').getAttribute('src')).toContain(
+      'leilaoEletronicoInter',
+    );
   });
 
-  it('makes iframe visible and full size', () => {
+  it('makes iframe visible and sizes it to remaining viewport height', () => {
     applyApplicationPageRedesign(document, win);
     const iframe = document.getElementById('frmApp');
     expect(iframe.style.display).toBe('block');
     expect(iframe.classList.contains('ecac-app-iframe')).toBe(true);
+    expect(Number.parseFloat(iframe.style.height)).toBeGreaterThan(0);
+  });
+
+  it('does not lose iframe when redesign runs again', () => {
+    applyApplicationPageRedesign(document, win);
+    applyApplicationPageRedesign(document, win);
+    expect(document.querySelectorAll('#frmApp')).toHaveLength(1);
+    expect(document.querySelector('.ecac-app-frame #frmApp')).not.toBeNull();
+    expect(
+      Number.parseFloat(document.getElementById('frmApp').style.height),
+    ).toBeGreaterThan(0);
+  });
+
+  it('recalculates iframe height from viewport minus header', () => {
+    applyApplicationPageRedesign(document, win);
+    const iframe = document.getElementById('frmApp');
+    const header = document.querySelector('.ecac-header-app');
+    const headerHeight = header?.getBoundingClientRect().height ?? 0;
+
+    resizeApplicationIframe(document, { innerHeight: 900 });
+
+    expect(Number.parseFloat(iframe.style.height)).toBe(900 - headerHeight);
   });
 
   it('uses flex layout that fills the app shell', () => {
